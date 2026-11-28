@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentiment-app"
-version = "0.6.0"
+version = "1.0.0"
 description = "Classifieur de sentiment d'avis clients en français"
 readme = "README-PAQUET.md"
 requires-python = ">=3.11"
@@ -19,6 +19,9 @@ sentiment = "sentiment_app.cli:main"
 [tool.setuptools]
 packages = ["api", "ui", "sentiment_app"]
 package-dir = {sentiment_app = "src/sentiment_app"}
+
+[tool.setuptools.package-data]
+sentiment_app = ["modele/*.joblib"]
 
 # Configuration des outils de qualité (TP4).
 

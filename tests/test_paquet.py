@@ -21,7 +21,7 @@ def test_importe_depuis_le_paquet_installe():
 
 
 def test_version():
-    assert sentiment_app.__version__ == "0.6.0"
+    assert sentiment_app.__version__ == "1.0.0"
 
 
 def test_prediction_avec_modele():
@@ -42,4 +42,4 @@ def test_commande_installee():
         [commande, "--version"], capture_output=True, text=True, check=False
     )
     assert resultat.returncode == 0
-    assert resultat.stdout.strip() == "sentiment-app 0.6.0"
+    assert resultat.stdout.strip() == "sentiment-app 1.0.0"

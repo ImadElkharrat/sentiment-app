@@ -9,7 +9,8 @@ import joblib
 ContractLabel = Literal["POSITIVE", "NEGATIVE", "INDETERMINE"]
 ModelLabel = Literal["positive", "negative"]
 SEUIL_ABSTENTION = 0.60
-MODELE = Path(__file__).resolve().parents[2] / "models" / "sentiment.joblib"
+PAQUET_MODELE = Path(__file__).resolve().parent / "modele" / "sentiment.joblib"
+MODELE = PAQUET_MODELE if PAQUET_MODELE.exists() else Path(__file__).resolve().parents[2] / "models" / "sentiment.joblib"
 
 
 class Resultat(TypedDict):

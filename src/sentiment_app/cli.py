@@ -8,27 +8,29 @@ from sentiment_app.predict import predict
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argparse.ArgumentParser(prog="sentiment")
     parser.add_argument("--version", action="version", version=f"sentiment-app {__version__}")
-    commands = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument("--json", action="store_true", help="sortie JSON")
+    parser.add_argument("texte", nargs="*")
+    args = parser.parse_args(arguments)
 
-    predict_parser = commands.add_parser("predict", help="classer un avis")
-    predict_parser.add_argument("texte", nargs="+")
-    predict_parser.add_argument("--json", action="store_true", help="sortie JSON")
-
-    serve_parser = commands.add_parser("serve", help="lancer l'API FastAPI")
-    serve_parser.add_argument("--host", default="127.0.0.1")
-    serve_parser.add_argument("--port", type=int, default=8000)
-
-    args = parser.parse_args(argv)
-    if args.command == "serve":
+    texte_parts = args.texte
+    if texte_parts and texte_parts[0] == "serve":
         import uvicorn
 
-        uvicorn.run("api.main:app", host=args.host, port=args.port, log_level="info")
+        uvicorn.run("api.main:app", host="127.0.0.1", port=8000, log_level="info")
         return 0
+    if texte_parts and texte_parts[0] == "predict":
+        texte_parts = texte_parts[1:]
+
+    texte = " ".join(texte_parts).strip()
+    if not texte:
+        print("erreur : texte vide", file=sys.stderr)
+        return 2
 
     try:
-        resultat = predict(" ".join(args.texte))
+        resultat = predict(texte)
     except (FileNotFoundError, ValueError) as error:
         print(f"erreur : {error}", file=sys.stderr)
         return 1

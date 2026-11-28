@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0] - 2026-11-21
+
+- Modèle intégré au paquet et à la commande `sentiment`.
+- Installation Windows avec Python embarqué et installateur Inno Setup.
+
 ## [0.6.0] - 2026-11-14
 
 - Ajout du paquet `sentiment_app` et de la commande `sentiment`.

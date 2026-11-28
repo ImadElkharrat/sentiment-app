@@ -1,0 +1,9 @@
+sentiment-app 1.0.0
+
+Commandes :
+  sentiment --version
+  sentiment "Livraison rapide, tres satisfait"
+  sentiment --json "Colis abime, service client injoignable"
+  sentiment " "                 (refus : texte vide)
+
+La commande utilise son propre Python embarque.
