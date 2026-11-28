@@ -86,6 +86,13 @@ def test_ngram_max_agrandit_le_vocabulaire():
     assert tailles[0] < tailles[1] < tailles[2]
 
 
+@pytest.mark.parametrize("ngram_max", [0, -1])
+def test_construire_pipeline_refuse_ngram_max_inferieur_a_1(ngram_max):
+    """Exercice de l'étape 9 : une valeur absurde échoue à la construction, pas au fit."""
+    with pytest.raises(ValueError, match="ngram_max doit être >= 1"):
+        train.construire_pipeline(ngram_max, 2, 42)
+
+
 def test_promotion_acceptee_pose_l_alias(espace):
     train.main_prepared(1)
     train.main_prepared(2)

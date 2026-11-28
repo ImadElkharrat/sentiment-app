@@ -51,6 +51,9 @@ def charger(allocine: bool) -> tuple[pd.DataFrame, str]:
 def construire_pipeline(ngram_max: int = 2, min_df: int = 2, seed: int = GRAINE) -> Pipeline:
     """Vectoriseur et modèle dans un seul objet : la même transformation
     s'applique forcément à l'entraînement et en production."""
+    # Refusé tout de suite : sinon l'erreur n'apparaît qu'au fit, loin du paramètre fautif.
+    if ngram_max < 1:
+        raise ValueError(f"ngram_max doit être >= 1 (reçu : {ngram_max})")
     return Pipeline([
         ("tfidf", TfidfVectorizer(ngram_range=(1, ngram_max), min_df=min_df, sublinear_tf=True)),
         ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=seed)),
