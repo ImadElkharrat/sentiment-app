@@ -38,3 +38,9 @@ htmlcov/
 
 # TP5
 !data/avis_exemple.csv
+
+# TP5 MLflow et DVC : données et modèle suivis par DVC, runs dans mlflow.db
+!data/*.dvc
+!data/.gitignore
+!models/.gitignore
+mlartifacts/
