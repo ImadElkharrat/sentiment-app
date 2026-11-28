@@ -3,6 +3,6 @@
 pytest-cov==7.1.0
 hypothesis==6.168.3
 ruff==0.16.9
-mypy==2.3.1
+mypy==1.19.1        # TP5 : mypy 2.x exige pathspec>=1, incompatible avec DVC
 pre-commit==4.6.2
 build==1.2.2.post1
