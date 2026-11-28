@@ -13,7 +13,10 @@ build/
 models/*
 !models/.gitkeep
 !models/metrics.json
-data/*
+# data/*.* et non data/* : sous Windows, DVC lit data/* comme s'il ignorait le dossier
+# data/ lui-même, et ne voit plus data/demo_reviews.csv.dvc (dvc push n'envoie rien).
+data/*.*
+data/prepared/
 !data/.gitkeep
 !data/sample_reviews.csv
 mlruns/
