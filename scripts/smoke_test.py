@@ -35,6 +35,8 @@ def http(methode: str, url: str, corps: dict | None = None) -> tuple[int, str]:
             return reponse.status, reponse.read().decode()
     except urllib.error.HTTPError as erreur:
         return erreur.code, erreur.read().decode()
+    except (urllib.error.URLError, OSError) as erreur:  # service injoignable : KO lisible, pas un plantage
+        return 0, f"injoignable : {erreur}"
 
 
 def verifications(build: bool):
@@ -64,7 +66,8 @@ def verifications(build: bool):
 
     contenu = compose("exec", "-T", "api", "sh", "-c",
                       "ls -a /app; test -e /app/.env && echo ENV_PRESENT; ls /app/models 2>/dev/null").stdout
-    propre = "ENV_PRESENT" not in contenu and ".joblib" not in contenu
+    lu = "sentiment_app" in contenu  # sinon la commande n'a pas tourné : rien n'est prouvé
+    propre = lu and "ENV_PRESENT" not in contenu and ".joblib" not in contenu
     yield "l'image ne contient ni .env ni modèle (volume /models)", propre, contenu.replace("\n", " ")[:120]
 
 
