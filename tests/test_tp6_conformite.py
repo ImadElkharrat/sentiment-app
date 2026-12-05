@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -28,7 +29,7 @@ def test_dockerignore_exclut(motif):
     assert motif in lire(".dockerignore").splitlines()
 
 
-def test_modele_configure_utilise_pour_predire(monkeypatch, tmp_path, caplog):
+def test_modele_configure_utilise_pour_predire(monkeypatch, tmp_path):
     from api.model import load_model
 
     class Pipeline:
@@ -50,10 +51,11 @@ def test_modele_configure_utilise_pour_predire(monkeypatch, tmp_path, caplog):
 
     monkeypatch.setenv("MODEL_PATH", str(chemin))
     monkeypatch.setattr("api.model.charger_modele", charger)
-    with caplog.at_level("INFO", logger="uvicorn.error"):
-        resultat = load_model().predict("Un avis")
+    journal = Mock()
+    monkeypatch.setattr("api.model.logger.info", journal)
+    resultat = load_model().predict("Un avis")
     assert resultat == {"label": "NEGATIVE", "score": 0.95, "text": "Un avis"}
-    assert str(chemin) in caplog.text
+    journal.assert_called_once_with("Modèle chargé depuis %s", chemin)
 
 
 def test_chemin_explicite_prioritaire(monkeypatch, tmp_path):
