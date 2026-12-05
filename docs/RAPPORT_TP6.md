@@ -36,7 +36,8 @@ Le modèle n'entre jamais dans l'image : il est monté en lecture seule (`./mode
 
 Sans `.dockerignore`, `ls -a /app` montre `.env` (clés `API_KEY`, `API_URL`...), `.git`, `.venv`,
 `models/sentiment.joblib`, `mlflow.db`, et même la photo du compte rendu du TP5 : tout le dossier est
-copié par `COPY . .`, secrets compris.
+copié par `COPY . .`, secrets compris. L'essentiel du volume vient de `.venv` (2,6 Go : tout le
+semestre, PyTorch compris) et de `.git` (136 Mo) ; le reste du dépôt pèse environ 50 Mo.
 
 ### T4, T5, T7 : taille des images et cache
 
