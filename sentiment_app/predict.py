@@ -2,9 +2,9 @@
 """Prédiction unitaire : la fonction que l'API appelle (TP2, placée dans le paquet au TP6).
 
 Le modèle se trouve, dans l'ordre :
-  1. au chemin donné par la variable d'environnement SENTIMENT_MODELE ;
-  2. sinon dans models/sentiment.joblib, à la racine du dépôt.
-Installé par la roue, hors du dépôt, le paquet a donc besoin de SENTIMENT_MODELE.
+  1. au chemin donné par MODEL_PATH (TP6 Docker : /models/sentiment.joblib, volume monté) ;
+  2. sinon au chemin donné par SENTIMENT_MODELE (TP6 paquet, roue installée hors du dépôt) ;
+  3. sinon dans models/sentiment.joblib, à la racine du dépôt.
 """
 import os
 import sys
@@ -15,6 +15,7 @@ from typing import Literal, TypedDict
 import joblib
 
 VARIABLE = "SENTIMENT_MODELE"
+VARIABLES = ("MODEL_PATH", VARIABLE)  # la première définie l'emporte
 MODELE = Path(__file__).resolve().parents[1] / "models" / "sentiment.joblib"
 
 
@@ -26,9 +27,12 @@ class Resultat(TypedDict):
 
 
 def chemin_modele() -> Path:
-    """Le chemin du modèle : SENTIMENT_MODELE s'il est défini, sinon celui du dépôt."""
-    valeur = os.environ.get(VARIABLE, "").strip()
-    return Path(valeur) if valeur else MODELE
+    """Le chemin du modèle : MODEL_PATH, puis SENTIMENT_MODELE, sinon celui du dépôt."""
+    for nom in VARIABLES:
+        valeur = os.environ.get(nom, "").strip()
+        if valeur:
+            return Path(valeur)
+    return MODELE
 
 
 @lru_cache(maxsize=1)
@@ -38,7 +42,7 @@ def charger_modele():
     if not chemin.exists():
         raise FileNotFoundError(
             f"modèle introuvable : {chemin} absent. Lancez python src/train.py dans le dépôt, "
-            f"ou indiquez le chemin du fichier .joblib dans la variable {VARIABLE}."
+            f"ou indiquez le chemin du fichier .joblib dans MODEL_PATH ou {VARIABLE}."
         )
     return joblib.load(chemin)
 

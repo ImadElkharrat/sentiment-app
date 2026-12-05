@@ -1,0 +1,4 @@
+# Dépendances de l'image de l'interface (TP6) : la page parle à l'API, elle ne charge aucun modèle.
+streamlit==1.39.1
+httpx==0.27.2
+pandas==2.2.3

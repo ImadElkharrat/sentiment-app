@@ -1,0 +1,11 @@
+# Dépendances de l'image de l'API (TP6) : seulement ce que l'API importe.
+# requirements.txt contient tout le semestre (torch, mlflow, dvc...) : trop lourd pour une image.
+# scikit-learn, joblib et numpy aux versions de l'entraînement : le modèle est un pickle.
+fastapi==0.115.14
+uvicorn==0.30.6
+pydantic==2.9.2
+scikit-learn==1.5.2
+scipy==1.17.1
+joblib==1.4.2
+numpy==2.0.2
+threadpoolctl==3.7.0

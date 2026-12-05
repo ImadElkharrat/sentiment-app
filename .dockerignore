@@ -1,0 +1,40 @@
+# Ce qui n'entre jamais dans le contexte de construction (TP6).
+# Secrets
+.env
+# Historique et métadonnées
+.git
+.github
+.dvc
+.dvcignore
+# Environnements et caches Python
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+.coverage
+*.egg-info
+build
+dist
+# Modèle et données : montés en volume (./models:/models:ro), jamais copiés dans l'image
+models/
+data/
+mlruns/
+mlartifacts/
+mlflow.db
+# Ce qui ne sert pas à l'exécution
+tests/
+notebooks/
+docs/
+etapes/
+ressources-etudiants/
+*.md
+*.pdf
+*.tex
+*.png
+*.zip
+docker-compose*.yml
+Dockerfile*
