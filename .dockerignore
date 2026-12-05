@@ -1,0 +1,40 @@
+# Environnements locaux, historiques et fichiers de configuration privés
+.git
+.dvc
+.venv
+venv
+.env
+.env.*
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.hypothesis
+.mypy_cache
+.ruff_cache
+.coverage
+
+# Données, modèles et produits de génération
+models/
+src/sentiment_app/modele/
+data/
+mlruns/
+mlflow.db
+build/
+dist/
+installateur/
+*.rar
+*.egg-info/
+
+# Documentation et outils de développement
+*.md
+*.pdf
+*.tex
+docs/
+etapes/
+notebooks/
+ressources-etudiants/
+tests/
+docker-compose*.yml
+Dockerfile*

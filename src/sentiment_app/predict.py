@@ -24,11 +24,11 @@ def _chemin_modele() -> Path:
 
 
 @lru_cache(maxsize=1)
-def charger_modele():
-    chemin = _chemin_modele()
+def charger_modele(path: Path | None = None):
+    chemin = path if path is not None else _chemin_modele()
     if not chemin.exists():
         raise FileNotFoundError(
-            "modèle introuvable : définissez SENTIMENT_MODELE vers models/sentiment.joblib"
+            f"modèle introuvable : {chemin}"
         )
     return joblib.load(chemin)
 
@@ -41,11 +41,12 @@ def _label_modele(value: object) -> ModelLabel:
     raise ValueError(f"étiquette de modèle inconnue : {value!r}")
 
 
-def predict(texte: str) -> Resultat:
+def predict(texte: str, *, modele=None) -> Resultat:
     """Renvoie une étiquette du contrat et applique le seuil d'abstention."""
     if not isinstance(texte, str) or not texte.strip():
         raise ValueError("texte vide")
-    modele = charger_modele()
+    if modele is None:
+        modele = charger_modele()
     etiquette = _label_modele(modele.predict([texte])[0])
     score = round(float(modele.predict_proba([texte]).max()), 4)
     if score < SEUIL_ABSTENTION:

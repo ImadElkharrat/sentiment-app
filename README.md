@@ -343,3 +343,30 @@ mlflow run . -e promote --experiment-name sentiment-app --env-manager local
 | `Refusé : F1 ... < seuil` | le modèle est sous `promote.min_f1` | améliorer le modèle ou justifier le seuil |
 | `dvc exp run` a changé `params.yaml` | comportement attendu de DVC | `git checkout params.yaml` |
 | `No module named 'src'` | script lancé depuis un mauvais dossier | lancer les commandes depuis la racine du projet |
+## Déploiement Docker sur Windows
+
+Avec Docker Desktop démarré en mode Linux, exécuter depuis la racine du dépôt dans PowerShell.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path models\model.joblib)) {
+    Copy-Item src\sentiment_app\modele\sentiment.joblib models\model.joblib
+}
+docker compose up -d --build --wait
+```
+
+| Service | Adresse locale |
+| --- | --- |
+| Interface Streamlit | http://localhost:8501 |
+| Documentation interactive de l'API | http://localhost:8000/docs |
+| MLflow (profil facultatif `tracking`) | http://localhost:5000 |
+
+```powershell
+docker compose --profile tracking up -d mlflow
+python scripts\smoke_test.py --no-build
+docker compose --profile tracking down
+```
+
+Le test de réception arrête l'API et Streamlit à la fin. L'option `--keep` les garde démarrés. Le volume de MLflow conserve les expériences après `down`.
+
+Les mesures et les vérifications figurent dans le [rapport TP6](docs/RAPPORT_TP6.md).
