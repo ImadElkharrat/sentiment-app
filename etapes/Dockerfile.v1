@@ -1,0 +1,10 @@
+# TP6, T3 : premier Dockerfile, volontairement naïf.
+# Tout le contexte est copié AVANT l'installation : la moindre modification d'un fichier
+# invalide la couche « pip install », qui est refaite entièrement à chaque construction.
+FROM python:3.12-slim
+WORKDIR /app
+COPY . .
+RUN pip install -r requirements-api.txt
+ENV MODEL_PATH=/models/sentiment.joblib
+EXPOSE 8000
+CMD uvicorn api.main:app --host 0.0.0.0 --port 8000
