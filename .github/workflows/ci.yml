@@ -27,3 +27,7 @@ jobs:
           /tmp/roue/bin/sentiment --version
           if /tmp/roue/bin/sentiment predict "Livraison rapide"; then echo "aurait dû échouer sans modèle"; exit 1; fi
           SENTIMENT_MODELE="$GITHUB_WORKSPACE/models/sentiment.joblib" /tmp/roue/bin/sentiment predict "Livraison rapide, produit conforme, très satisfait" | grep POSITIVE
+      - name: Conteneurs et Compose, test de fumée (TP6 Docker)
+        run: |
+          cp .env.example .env
+          python3 scripts/smoke_test.py
