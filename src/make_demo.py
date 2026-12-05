@@ -1,101 +1,82 @@
-#!/usr/bin/env python
-"""Génère un jeu de démonstration d'avis en français, déterministe.
+"""Génère le jeu de démonstration data/demo_reviews.csv (290 avis en français).
 
-290 avis : 80 nettement positifs, 80 nettement négatifs, 100 mitigés
-(le sentiment qui compte est celui qui conclut la phrase) et 30 neutres
-rattachés à la classe la plus proche. Les avis mitigés sont volontaires :
-ils font commettre au modèle quelques erreurs instructives.
-
-Usage : python src/make_demo.py
-Produit : data/demo_reviews.csv
+Le jeu est reproductible : la graine fixe garantit le même fichier à chaque exécution.
+Colonnes : text (l'avis), label (positif, neutre ou negatif).
 """
-import csv
+
+import argparse
 import random
 from pathlib import Path
 
-RACINE = Path(__file__).resolve().parents[1]
-SORTIE = RACINE / "data" / "demo_reviews.csv"
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
 GRAINE = 42
+NOMBRE_AVIS = 290
+PART_AVIS_MIXTES = 0.3  # part des avis positifs ou négatifs rendus mixtes (label neutre)
 
-POSITIFS = [
-    "Service impeccable et livraison en avance",
-    "Produit conforme à la description, très satisfait",
-    "Excellent rapport qualité prix",
-    "Emballage soigné et finitions propres",
-    "Prise en main immédiate, notice claire",
-    "Le vendeur a répondu en moins d'une heure",
-    "Je recommande sans hésiter",
-    "Solide, léger, exactement ce que je cherchais",
+SUJETS = [
+    "Le service", "La livraison", "Le produit", "L'application", "Le support",
+    "Le restaurant", "Le film", "Le livre", "L'hôtel", "Le café",
 ]
-NEGATIFS = [
-    "Produit cassé à l'arrivée",
-    "Aucune réponse du service client",
-    "Commande jamais reçue et remboursement en attente",
-    "Se casse au bout de deux utilisations",
-    "Notice incompréhensible et pièces manquantes",
-    "Taille trop petite et retour payant",
-    "Application qui plante à chaque ouverture",
-    "Facture erronée, aucun geste commercial",
-]
-ATTENUATIONS = ["au début", "les premiers jours", "sur le papier", "à la livraison", "au déballage"]
-RETOURNEMENTS = ["mais finalement", "sauf que ensuite", "puis rapidement", "avant que", "jusqu'à ce que"]
-NEUTRES = [
-    "Reçu dans les délais annoncés",
-    "Conforme à la fiche produit",
-    "Rien de particulier à signaler",
-    "Usage standard, sans surprise",
-    "Livré, monté, utilisé",
+ADJECTIFS = {
+    "positif": [
+        "est excellent", "est très agréable", "dépasse mes attentes",
+        "est rapide et fiable", "m'a beaucoup plu", "est parfait", "est impeccable",
+    ],
+    "negatif": [
+        "est décevant", "est très lent", "ne fonctionne pas bien",
+        "est de mauvaise qualité", "m'a beaucoup déçu", "est inacceptable",
+        "bugue sans arrêt",
+    ],
+    "neutre": [
+        "est correct sans plus", "est moyen", "tient ses promesses sans surprise",
+        "est dans la moyenne", "ne m'a ni plu ni déplu",
+    ],
+}
+FINALES = [
+    "", ", je recommande", ", je ne reviendrai pas", ", à voir avec le temps",
+    " malgré quelques détails", ", merci à l'équipe", " pour le prix",
 ]
 
 
-def phrases_nettes(modeles, etiquette, nombre, rng):
-    suffixes = ["", ", vraiment", ", comme prévu", " pour ce prix", " cette fois"]
-    return [(f"{rng.choice(modeles)}{rng.choice(suffixes)}.", etiquette) for _ in range(nombre)]
-
-
-def phrases_mitigees(nombre, rng):
-    """Deux moitiés opposées : l'étiquette suit la seconde, celle qui conclut."""
-    lignes = []
-    for i in range(nombre):
-        if i % 2 == 0:
-            debut, fin, etiquette = rng.choice(POSITIFS), rng.choice(NEGATIFS), "negative"
+def generer(nombre: int = NOMBRE_AVIS, graine: int = GRAINE) -> pd.DataFrame:
+    """Retourne un DataFrame de `nombre` avis uniques, équilibrés entre les classes."""
+    hasard = random.Random(graine)
+    classes = ["positif", "negatif", "neutre"]
+    lignes, vus = [], set()
+    i = 0
+    while len(lignes) < nombre:
+        classe = classes[i % len(classes)]
+        i += 1
+        sujet = hasard.choice(SUJETS)
+        finale = hasard.choice(FINALES)
+        if classe != "neutre" and hasard.random() < PART_AVIS_MIXTES:
+            # Avis mixte : une critique qui contredit l'éloge, étiquette neutre.
+            autre = "negatif" if classe == "positif" else "positif"
+            texte = (
+                f"{sujet} {hasard.choice(ADJECTIFS[classe])} mais "
+                f"{hasard.choice(ADJECTIFS[autre])}{finale}."
+            )
+            classe = "neutre"
         else:
-            debut, fin, etiquette = rng.choice(NEGATIFS), rng.choice(POSITIFS), "positive"
-        lignes.append((f"{debut} {rng.choice(ATTENUATIONS)}, {rng.choice(RETOURNEMENTS)} {fin.lower()}.", etiquette))
-    return lignes
+            texte = f"{sujet} {hasard.choice(ADJECTIFS[classe])}{finale}."
+        if texte in vus:
+            continue
+        vus.add(texte)
+        lignes.append({"text": texte, "label": classe})
+    return pd.DataFrame(lignes)
 
 
-def phrases_neutres(nombre, rng):
-    lignes = []
-    for i in range(nombre):
-        base = rng.choice(NEUTRES)
-        if i % 2 == 0:
-            lignes.append((f"{base}, {rng.choice(POSITIFS).lower()}.", "positive"))
-        else:
-            lignes.append((f"{base}, {rng.choice(NEGATIFS).lower()}.", "negative"))
-    return lignes
-
-
-def main() -> int:
-    rng = random.Random(GRAINE)
-    lignes = (
-        phrases_nettes(POSITIFS, "positive", 80, rng)
-        + phrases_nettes(NEGATIFS, "negative", 80, rng)
-        + phrases_mitigees(100, rng)
-        + phrases_neutres(30, rng)
-    )
-    rng.shuffle(lignes)
-    SORTIE.parent.mkdir(parents=True, exist_ok=True)
-    with SORTIE.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["review", "label"])
-        w.writerows(lignes)
-    positifs = sum(1 for _, e in lignes if e == "positive")
-    print(f"{len(lignes)} avis écrits dans {SORTIE.relative_to(RACINE)}")
-    print(f"  {positifs} positifs, {len(lignes) - positifs} négatifs")
-    print("  dont 100 avis mitigés et 30 neutres, volontairement difficiles")
-    return 0
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sortie", type=Path, default=ROOT / "data" / "demo_reviews.csv")
+    args = parser.parse_args(argv)
+    args.sortie.parent.mkdir(parents=True, exist_ok=True)
+    df = generer()
+    df.to_csv(args.sortie, index=False, encoding="utf-8")
+    print(f"{len(df)} avis écrits dans {args.sortie}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

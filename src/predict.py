@@ -1,45 +1,51 @@
-#!/usr/bin/env python
-"""Prédiction unitaire : la fonction que l'API de la semaine 3 appellera.
+"""Prédiction du sentiment d'un ou plusieurs avis.
 
-Usage :
-  python src/predict.py "Livraison rapide, très satisfait"
-  >>> from predict import predict ; predict("texte")
+Deux sources de modèle :
+  - le fichier local models/sentiment.joblib (par défaut) ;
+  - le registre MLflow, alias `champion` : models:/sentiment@champion (option --registre).
+
+Exemples :
+  python src/predict.py "Le service est excellent, je recommande."
+  python src/predict.py --registre "Le livre est décevant."
 """
-import sys
-from functools import lru_cache
+
+import argparse
 from pathlib import Path
 
 import joblib
 
-MODELE = Path(__file__).resolve().parents[1] / "models" / "sentiment.joblib"
+ROOT = Path(__file__).resolve().parents[1]
+MODELE_LOCAL = ROOT / "models" / "sentiment.joblib"
+URI_REGISTRE = "models:/sentiment@champion"
 
 
-@lru_cache(maxsize=1)
-def charger_modele():
-    """Chargé une seule fois par processus, pas à chaque appel."""
-    if not MODELE.exists():
-        raise FileNotFoundError("models/sentiment.joblib absent : lancez python src/train.py")
-    return joblib.load(MODELE)
+def charger(source: Path = MODELE_LOCAL):
+    """Charge le pipeline sauvegardé par l'étape train."""
+    return joblib.load(source)
 
 
-def predict(texte: str) -> dict:
-    """Renvoie {'label': 'positive'|'negative', 'score': float}."""
-    if not isinstance(texte, str) or not texte.strip():
-        raise ValueError("texte vide")
-    pipeline = charger_modele()
-    etiquette = pipeline.predict([texte])[0]
-    score = float(pipeline.predict_proba([texte]).max())
-    return {"label": etiquette, "score": round(score, 4)}
+def charger_registre(uri: str = URI_REGISTRE):
+    """Charge la version désignée par l'alias `champion` dans le registre MLflow."""
+    import mlflow.pyfunc
+
+    return mlflow.pyfunc.load_model(uri)
 
 
-def main() -> int:
-    if len(sys.argv) < 2:
-        print(__doc__)
-        return 2
-    resultat = predict(" ".join(sys.argv[1:]))
-    print(f"{resultat['label']} (confiance {resultat['score']:.0%})")
-    return 0
+def predire(textes: list[str], modele) -> list[str]:
+    """Retourne une étiquette par texte. Le modèle attend une liste de chaînes."""
+    return [str(etiquette) for etiquette in modele.predict(textes)]
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("textes", nargs="+", help="un ou plusieurs avis à classer")
+    parser.add_argument("--registre", action="store_true", help="utiliser l'alias champion du registre")
+    args = parser.parse_args(argv)
+
+    modele = charger_registre() if args.registre else charger()
+    for texte, etiquette in zip(args.textes, predire(args.textes, modele)):
+        print(f"{etiquette}\t{texte}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
