@@ -2,13 +2,16 @@
 
 L'API n'entraîne rien et ne connaît pas scikit-learn : elle appelle la fonction
 predict() du paquet sentiment_app, qui charge le modèle une seule fois
-(models/sentiment.joblib, ou le chemin donné par SENTIMENT_MODELE).
+(models/sentiment.joblib, ou le chemin donné par MODEL_PATH ou SENTIMENT_MODELE).
 """
+import logging
 from typing import Final, TypedDict
 
 from api.schemas import Etiquette
-from sentiment_app.predict import MODELE, charger_modele
+from sentiment_app.predict import MODELE, charger_modele, chemin_modele
 from sentiment_app.predict import predict as _predict
+
+logger = logging.getLogger("uvicorn.error")
 
 __all__ = ["MODELE", "SEUIL_ABSTENTION", "Prediction", "SentimentClassifier", "load_model"]
 
@@ -38,6 +41,7 @@ class SentimentClassifier:
         inconnues = {str(c) for c in pipeline.classes_} - CORRESPONDANCE.keys()
         if inconnues:
             raise ValueError(f"classes du modèle hors contrat : {sorted(inconnues)}")
+        logger.info("Modèle chargé depuis %s", chemin_modele())
 
     def predict(self, text: str) -> Prediction:
         """Renvoie {'label': POSITIVE|NEGATIVE|INDETERMINE, 'score': float, 'text': aperçu}."""
