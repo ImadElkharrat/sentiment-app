@@ -1,0 +1,17 @@
+{"question": "Quel score F1 macro minimal le modèle du TP2 doit-il atteindre ?", "sources": ["TP2_enonce.md"], "mots_cles": ["0,85"], "hors_corpus": false}
+{"question": "Quel code HTTP l'API renvoie-t-elle quand le texte envoyé est vide ?", "sources": ["TP3_enonce.md", "TP4_enonce.md"], "mots_cles": ["422"], "hors_corpus": false}
+{"question": "Combien d'avis le jeu d'or du TP4 doit-il contenir ?", "sources": ["TP4_enonce.md"], "mots_cles": ["20"], "hors_corpus": false}
+{"question": "Quel alias pose-t-on sur le modèle promu dans le registre MLflow ?", "sources": ["TP5_mlflow_dvc.md"], "mots_cles": ["champion"], "hors_corpus": false}
+{"question": "Quelle commande rejoue le pipeline DVC ?", "sources": ["TP5_mlflow_dvc.md"], "mots_cles": ["dvc repro"], "hors_corpus": false}
+{"question": "Pourquoi uvicorn doit-il écouter sur 0.0.0.0 dans le conteneur ?", "sources": ["TP6_enonce.md"], "mots_cles": ["conteneur"], "hors_corpus": false}
+{"question": "Quelle commande valide le fichier Docker Compose et affiche la configuration résolue ?", "sources": ["TP6_enonce.md"], "mots_cles": ["docker compose config"], "hors_corpus": false}
+{"question": "Comment démarrer le service facultatif MLflow avec Docker Compose ?", "sources": ["TP6_enonce.md"], "mots_cles": ["--profile tracking"], "hors_corpus": false}
+{"question": "Combien de mots contient au maximum un chunk du corpus ?", "sources": ["TP7_enonce.md"], "mots_cles": ["150"], "hors_corpus": false}
+{"question": "Quelle commande ingère le corpus dans l'index du RAG ?", "sources": ["TP7_enonce.md"], "mots_cles": ["python -m rag.ingest"], "hors_corpus": false}
+{"question": "Quelle est la capitale de l'Australie ?", "hors_corpus": true}
+{"question": "Combien d'œufs faut-il pour une pâte à crêpes ?", "hors_corpus": true}
+{"question": "Qui a remporté la Coupe du monde de football en 2018 ?", "hors_corpus": true}
+{"question": "Comment déployer l'application sur Kubernetes avec Helm ?", "hors_corpus": true}
+{"question": "Quel est le prix mensuel d'un serveur GPU chez AWS ?", "hors_corpus": true}
+{"question": "Sur quel port s'ouvre l'interface Streamlit du TP5 ?", "sources": ["TP5_streamlit.md", "TP6_enonce.md"], "mots_cles": ["8501"], "hors_corpus": false}
+{"question": "Quelle différence y a-t-il entre Docker et Podman ?", "hors_corpus": true}
