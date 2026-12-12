@@ -4,6 +4,8 @@ ENV PIP_NO_CACHE_DIR=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     MODEL_PATH=/models/sentiment.joblib
+# L'utilisateur avant le code : sinon cette couche serait refaite a chaque modification.
+RUN useradd --create-home --uid 10001 appuser
 WORKDIR /app
 # 1. Les dépendances d'abord : cette couche ne change que si requirements-api.txt change.
 COPY requirements-api.txt .
@@ -11,7 +13,6 @@ RUN pip install -r requirements-api.txt
 # 2. Le code ensuite : le modifier ne refait que ces deux couches légères.
 COPY sentiment_app ./sentiment_app
 COPY api ./api
-RUN useradd --create-home --uid 10001 appuser
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \

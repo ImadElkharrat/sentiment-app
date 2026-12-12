@@ -40,8 +40,6 @@ def http(methode: str, url: str, corps: dict | None = None) -> tuple[int, str]:
 
 
 def verifications(build: bool):
-    yield "docker compose config est valide", compose("config", "--quiet").returncode == 0, ""
-
     demarrage = compose("up", "-d", "--wait", *(["--build"] if build else []))
     yield "api et ui démarrent et deviennent healthy (--wait)", demarrage.returncode == 0, \
         demarrage.stderr.strip()[-300:]
@@ -55,6 +53,9 @@ def verifications(build: bool):
     code, texte = http("POST", f"{API}/predict", {"text": "Excellent produit je recommande vivement"})
     yield "POST /predict classe un avis positif", code == 200 and "POSITIVE" in texte, texte[:120]
 
+    code, texte = http("POST", f"{API}/predict", {"text": "Produit cassé et service injoignable, à fuir"})
+    yield "POST /predict classe un avis négatif", code == 200 and "NEGATIVE" in texte, texte[:120]
+
     code, texte = http("POST", f"{API}/predict", {"text": "   "})
     yield "POST /predict refuse un texte d'espaces (422)", code == 422, f"code {code}"
 
@@ -62,7 +63,7 @@ def verifications(build: bool):
     yield "l'interface Streamlit répond", code == 200 and texte.strip() == "ok", texte[:60]
 
     uid = compose("exec", "-T", "api", "id", "-u").stdout.strip()
-    yield "l'api ne tourne pas en root", uid not in ("", "0"), f"uid {uid}"
+    yield "l'api ne tourne pas en root (uid 10001)", uid == "10001", f"uid {uid}"
 
     contenu = compose("exec", "-T", "api", "sh", "-c",
                       "ls -a /app; test -e /app/.env && echo ENV_PRESENT; ls /app/models 2>/dev/null").stdout

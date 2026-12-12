@@ -9,7 +9,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: sentiment-api:compose
+    image: sentiment-api:tp6
     env_file: .env
     environment:
       MODEL_PATH: /models/sentiment.joblib
@@ -30,7 +30,7 @@ services:
     build:
       context: .
       dockerfile: ui/Dockerfile
-    image: sentiment-ui:compose
+    image: sentiment-ui:tp6
     environment:
       API_URL: http://api:8000       # le nom du service, jamais localhost
     ports:

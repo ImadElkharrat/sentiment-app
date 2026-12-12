@@ -1,6 +1,6 @@
 # TP6 : conteneuriser l'API et la déployer avec Docker Compose
 
-**Wiam MATAT, G1** · Mesures du 5 décembre 2026 · Docker 29.8.2, Compose v5.5.1, Docker Desktop
+**Wiam MATAT, G1** · Mesures du 5 décembre 2026, complétées le 12 décembre (Docker 29.10.1) · Docker 29.8.2, Compose v5.5.1, Docker Desktop
 (moteur WSL 2, 12 processeurs, 3,9 Go de mémoire), PowerShell sous Windows 11.
 
 > Le kit du TP (`appliquer_tp6.py`, `tests/test_tp6_conformite.py`, `scripts/smoke_test.py`, modèle de
@@ -54,6 +54,8 @@ semestre, PyTorch compris) et de `.git` (136 Mo) ; le reste du dépôt pèse env
 | v1 après une ligne ajoutée à `api/main.py` | **92,8 s** |
 | v2 à froid | 75,9 s |
 | v2 après une ligne ajoutée à `api/main.py` | **8,5 s** (`pip install` : `CACHED`) |
+| v2 corrigée (utilisateur créé avant la copie du code), 3 essais le 12/12 | 7,0 s, 3,6 s, 3,1 s |
+| v3 après une ligne ajoutée à `api/main.py`, 3 essais le 12/12 | **4,0 s, 4,7 s, 2,7 s** |
 | v2 après une ligne ajoutée à `requirements-api.txt` | **86,2 s** (installation refaite) |
 | v3 à froid | 73 s |
 
@@ -88,14 +90,14 @@ semestre, PyTorch compris) et de `.git` (136 Mo) ; le reste du dépôt pèse env
 ### T12 : réception
 
 ```
-[OK ] 1. docker compose config est valide
-[OK ] 2. api et ui démarrent et deviennent healthy (--wait)
-[OK ] 3. contrôle de santé de l'api : healthy
-[OK ] 4. GET /health répond 200 et OK
-[OK ] 5. POST /predict classe un avis positif
+[OK ] 1. api et ui démarrent et deviennent healthy (--wait)
+[OK ] 2. contrôle de santé de l'api : healthy
+[OK ] 3. GET /health répond 200 et OK
+[OK ] 4. POST /predict classe un avis positif
+[OK ] 5. POST /predict classe un avis négatif
 [OK ] 6. POST /predict refuse un texte d'espaces (422)
 [OK ] 7. l'interface Streamlit répond
-[OK ] 8. l'api ne tourne pas en root
+[OK ] 8. l'api ne tourne pas en root (uid 10001)
 [OK ] 9. l'image ne contient ni .env ni modèle (volume /models)
 
 9/9 vérifications réussies
@@ -104,33 +106,65 @@ semestre, PyTorch compris) et de `.git` (136 Mo) ; le reste du dépôt pèse env
 `pytest -q tests/test_tp6_conformite.py` : 25 passed. `pytest -q` : 149 passed, 1 xfailed avec le
 modèle du TP2. `ruff check .` et `mypy api` : muets.
 
-## 3. Analyse
+### Objectifs mesurables
 
-**Pourquoi `.dockerignore` d'abord ?** Tout ce qui est dans le contexte peut finir dans l'image. Sans
-lui, `COPY . .` a mis dans l'image le `.env` (les secrets), l'historique Git et l'environnement
-virtuel : 2,74 Go envoyés pour une API de quelques ko, et une image de 4,43 Go qui révèle la clé
-d'API à quiconque la récupère.
+| Objectif | Résultat |
+| --- | --- |
+| O1 `/health` répond 200 | oui |
+| O2 reconstruction en moins de 5 s après une modification du code, dépendances `CACHED` | oui avec la version finale (v3) : 2,7 à 4,7 s |
+| O3 non root, `.env` et `.venv` absents de l'image, `healthy` | oui : uid 10001, vérifications 2, 8 et 9 |
+| O4 configuration sans reconstruire | oui : `UVICORN_LOG_LEVEL` changé dans `.env`, conteneur recréé, image inchangée (T10) |
+| O5 `compose up --wait`, `ui` démarrée après `api` | oui (T9) |
+| O6 test de réception 9/9, `pytest` | 9/9 ; 25 tests de conformité verts (la suite complète du dépôt est plus grande que celle du kit) |
 
-**Pourquoi les dépendances avant le code ?** Docker réutilise une couche tant que ses entrées et
-celles de toutes les couches précédentes n'ont pas changé. Dans la v1, `COPY . .` précède
-`pip install` : un commentaire dans `main.py` coûte 92,8 s. Dans la v2, `requirements-api.txt` est copié
-et installé d'abord : le même commentaire coûte 8,5 s. L'installation n'est refaite que si les
-dépendances changent (86,2 s), ce qui est justement le cas où elle doit l'être.
+## 3. Réponses aux questions
 
-**Pourquoi la v3 n'est-elle pas plus petite que la v2 ?** Elle pèse 593 Mo contre 576. Le gros gain de
-taille vient de `PIP_NO_CACHE_DIR=1` (la v1 gardait le cache de pip dans sa couche de 393 Mo), pas des
-deux étapes. Ici, toutes les dépendances sont des roues précompilées : l'étape `builder` n'a aucun
-compilateur à laisser derrière elle, et l'environnement virtuel recopié ajoute même pip et setuptools.
-La construction en deux étapes deviendrait rentable dès qu'une dépendance demanderait `gcc` ou des
-en-têtes de développement. Son intérêt actuel : l'image servie ne contient ni `requirements-api.txt`
-ni outil de construction.
+**Q1. Le cache : v1 contre v2, puis `requirements` modifié en v2.** Docker réutilise une couche tant
+que ses entrées, et celles de toutes les couches précédentes, n'ont pas changé. Dans la v1, `COPY . .`
+précède `pip install` : un commentaire dans `api/main.py` change la copie, donc les dépendances sont
+réinstallées (92,8 s). Dans la v2, la liste des dépendances est copiée et installée avant le code : le
+même commentaire ne refait que la copie du code (3 à 7 s), et `pip install` reste `CACHED`. Si l'on
+modifie `requirements-api.txt`, la v2 réinstalle tout (86,2 s) : c'est voulu, puisque les dépendances
+ont pu changer. Nous avons aussi vu qu'une seule ligne mal placée coûte du temps : `useradd` après la
+copie du code était refait à chaque fois.
 
-**À quoi sert `condition: service_healthy` ?** À démarrer l'interface seulement quand l'API répond.
-L'expérience du T9 le montre : API cassée, l'interface reste `Created`. Sans cette condition, elle
-démarrerait et afficherait « API injoignable » à l'utilisateur.
+**Q2. Le réseau : `0.0.0.0` et `http://api:8000`.** Chaque conteneur a sa propre interface locale.
+Si uvicorn écoute sur `127.0.0.1`, il n'accepte que les appels venus du conteneur lui-même : dans notre
+essai, le conteneur était `healthy`, mais `curl` depuis Windows échouait (code 52). Avec `0.0.0.0`, il
+écoute sur toutes les interfaces, dont celle que Docker relie au port publié. Pour la même raison,
+l'interface ne peut pas appeler `localhost`, qui la désignerait elle-même : sur le réseau `backend`,
+Compose associe le nom de chaque service à son conteneur, d'où `http://api:8000`. Ce port est celui du
+conteneur : changer `API_PORT` ne modifie que l'accès depuis Windows.
 
-**Où mettre les secrets ?** Jamais dans le Dockerfile (`ENV`, `ARG`), ni dans l'image, ni dans Git :
-dans `.env` (ignoré par Git et par `.dockerignore`), injecté à l'exécution par `env_file`.
+**Q3. Le multi-étapes : v3 contre v2.** La v3 pèse 593 Mo, la v2 576 Mo : 17 Mo de plus, pas de moins.
+D'après `docker history`, l'essentiel de l'image est la couche des paquets Python (322 Mo :
+scikit-learn, SciPy, NumPy...), dont l'API a besoin pour fonctionner ; notre code ne pèse qu'environ
+100 ko. Les deux étapes ne peuvent donc rien retirer d'important, et l'environnement virtuel ajoute sa
+propre copie de pip. Le vrai gain est venu de `PIP_NO_CACHE_DIR` (738 à 576 Mo). Le multi-étapes réduit
+vraiment la taille quand la construction demande des outils inutiles ensuite : compilateur `gcc`,
+en-têtes, Node.js pour construire une page web, etc.
+
+**Q4. Le modèle en volume plutôt que dans l'image.**
+
+| Avantages | Inconvénients |
+| --- | --- |
+| On change de modèle sans reconstruire l'image : on remplace le fichier et on redémarre l'API | L'image seule ne suffit pas : sans le fichier, l'API refuse de démarrer (panne 1 du T6) |
+| L'image reste indépendante du modèle, qui a son propre cycle de vie (DVC, MLflow) et ne part pas avec elle | Rien ne garantit que l'image et le modèle vont ensemble : un autre poste peut monter un autre fichier, ou un modèle entraîné avec une autre version de scikit-learn |
+
+Il vaut mieux embarquer le modèle quand on veut un livrable unique et figé (une étiquette d'image égale
+une version exacte du modèle, retour arrière simple) ou quand la machine cible n'a pas de stockage
+partagé. Ici, le modèle ne pèse que 10 ko : la taille n'est pas l'argument, c'est la possibilité de le
+réentraîner sans toucher à l'image.
+
+**Q5. Hygiène et secrets.** Sans `.dockerignore`, deux risques, constatés au T3. D'abord la fuite de
+secrets : `.env` (avec `API_KEY`) et l'historique Git étaient dans l'image, lisibles par quiconque la
+récupère ; supprimer le fichier dans une couche suivante n'y changerait rien, car il reste dans la
+couche précédente. Ensuite le contexte énorme : 2,74 Go envoyés et une image de 4,43 Go, avec un
+`.venv` Windows inutilisable sous Linux. Pour fournir une clé sans la mettre ni dans l'image ni dans
+Git, on la donne à l'exécution : `.env`, ignoré par Git et par Docker, lu par `env_file` ; en
+production, les secrets de Compose ou de l'orchestrateur. Jamais `ENV` ni `ARG`. Contrôle fait :
+`docker history --no-trunc` et `docker image inspect` sur `sentiment-api:tp6` ne contiennent aucune
+trace d'`API_KEY`.
 
 ## 4. Difficultés rencontrées
 
