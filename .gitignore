@@ -47,3 +47,6 @@ htmlcov/
 !data/.gitignore
 !models/.gitignore
 mlartifacts/
+
+# TP7 : l'index se régénère avec python -m rag.ingest --vider
+data/chroma/

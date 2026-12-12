@@ -1,0 +1,11 @@
+# TP7 : le RAG local. À installer après requirements.txt, dans le même environnement.
+# PyTorch processeur d'abord : pip install torch --index-url https://download.pytorch.org/whl/cpu
+# chromadb 1.0 et non 1.5 : la suite impose pydantic 2.14 et protobuf 7, incompatibles avec l'API,
+# MLflow 2.17 et Streamlit 1.39 des TP précédents.
+openai>=1.50,<2
+python-dotenv==1.0.*
+pydantic==2.9.*
+sentence-transformers==3.2.*
+chromadb==1.0.20
+httpx==0.27.*
+protobuf>=5,<6

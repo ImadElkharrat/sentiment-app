@@ -47,8 +47,14 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["joblib", "joblib.*", "sklearn", "sklearn.*", "pandas", "pandas.*", "uvicorn", "uvicorn.*"]
+module = ["joblib", "joblib.*", "sklearn", "sklearn.*", "pandas", "pandas.*", "uvicorn", "uvicorn.*", "dotenv"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# TP7 : absentes en CI, et bien trop longues a analyser en local (PyTorch).
+module = ["chromadb", "chromadb.*", "openai", "openai.*", "sentence_transformers", "sentence_transformers.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.coverage.report]
 show_missing = true
