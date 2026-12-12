@@ -6,6 +6,7 @@ mlruns/
 mlflow.db
 models/
 data/prepared/
+data/chroma/
 
 # TP5
 !data/avis_exemple.csv

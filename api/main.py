@@ -4,6 +4,7 @@ Lancer : uvicorn api.main:app --reload
 Doc    : http://localhost:8000/docs
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -14,6 +15,7 @@ from api.schemas import HealthResponse, PredictRequest, PredictResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("sentiment_api")
+RAG_ENABLED = os.getenv("RAG_ENABLED") == "1"
 
 
 @asynccontextmanager
@@ -22,6 +24,10 @@ async def lifespan(app: FastAPI):
     logger.info("Démarrage de l'API...")
     app.state.classifier = load_model()
     logger.info("Modèle chargé avec succès : %s", app.state.classifier.model_name)
+    if RAG_ENABLED:
+        from rag.generate import RagPipeline
+
+        app.state.rag = RagPipeline()
     yield
     logger.info("Arrêt de l'API")
 
@@ -32,6 +38,11 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+if RAG_ENABLED:
+    from api.rag_router import router as rag_router
+
+    app.include_router(rag_router)
 
 # CORS : indispensable pour un frontend web (TP5). En production, lister les domaines autorisés.
 app.add_middleware(
