@@ -4,6 +4,7 @@ Lancer : uvicorn api.main:app --reload
 Doc    : http://localhost:8000/docs
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -16,12 +17,21 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger("sentiment_api")
 
 
+def rag_actif() -> bool:
+    """TP7 : RAG_ACTIF=1 ajoute /v1/rag. Éteint par défaut : l'image du TP6 n'a ni ChromaDB ni PyTorch."""
+    return os.getenv("RAG_ACTIF") == "1"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Charge le modèle une seule fois, avant la première requête."""
     logger.info("Démarrage de l'API...")
     app.state.classifier = load_model()
     logger.info("Modèle chargé avec succès : %s", app.state.classifier.model_name)
+    if rag_actif():
+        from rag.generate import RagPipeline
+
+        app.state.rag = RagPipeline()
     yield
     logger.info("Arrêt de l'API")
 
@@ -32,6 +42,11 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+if rag_actif():
+    from api.rag_router import router as rag_router
+
+    app.include_router(rag_router)
 
 # CORS : indispensable pour un frontend web (TP5). En production, lister les domaines autorisés.
 app.add_middleware(
