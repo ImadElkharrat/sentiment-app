@@ -4,6 +4,8 @@ pyproject.toml
 api/__init__.py
 api/main.py
 api/model.py
+api/rag_main.py
+api/rag_router.py
 api/schemas.py
 sentiment_app.egg-info/PKG-INFO
 sentiment_app.egg-info/SOURCES.txt
@@ -24,8 +26,17 @@ tests/test_integration.py
 tests/test_interface.py
 tests/test_jeu_or.py
 tests/test_limites.py
+tests/test_make_demo.py
+tests/test_mlflow_tracking.py
 tests/test_model.py
 tests/test_paquet.py
+tests/test_pipeline_files.py
+tests/test_predict.py
+tests/test_prepare.py
+tests/test_promote.py
+tests/test_rag.py
+tests/test_tp6_conformite.py
+tests/test_train.py
 ui/__init__.py
 ui/app.py
 ui/client.py

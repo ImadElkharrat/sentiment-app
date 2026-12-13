@@ -124,3 +124,34 @@ Les deux ingestions ont été faites dans un corpus et un index d’essai isolé
 ## Répartition du travail
 
 Noms et répartition du binôme à compléter par les auteurs.
+
+## Extension du corpus aux énoncés des TP1 à TP7
+
+Les mesures ci-dessus ont été faites avec le corpus du kit. L’index actuel contient 11 documents et **353 passages**, dont 14 tronqués par la limite de 512 tokens de Granite. Deux ingestions successives via `POST /v1/rag/ingest` ont donné 353 passages. `GET /v1/rag/stats` affiche le même total sur l’API en cours d’exécution.
+
+| Métadonnée `tp` | Documents indexés | Passages |
+|---|---|---:|
+| `TP1` | `TP1_enonce.md` | 17 |
+| `TP2` | `TP2_enonce.md` | 7 |
+| `TP3` | `TP3_enonce.md` | 8 |
+| `TP4` | `TP4_enonce.md` | 27 |
+| `TP5` | `TP5_enonce.md` (MLflow et DVC), `TP5_interface.md` (Streamlit) | 27 |
+| `TP6` | `TP6_enonce.md` (paquet Python), `TP6_conteneurisation.md` (guide Docker) | 53 |
+| `TP7` | `TP7_enonce.md` (marche à suivre du lot), `TP7_prerequis.md` | 95 |
+| `AUTRE` | `Chapitre4_support.md` | 119 |
+
+Les neuf recherches filtrées retrouvent le document attendu dans les quatre premiers résultats. L’API a renvoyé `dvc repro` avec une citation vérifiée de `TP5_enonce.md`, section 6.2, et `http://api:8000` avec une citation vérifiée de `TP6_conteneurisation.md`. Deux autres questions filtrées ont déclenché une abstention malgré des résultats de recherche, dont une citation rejetée pour la question sur le paquet Python. Les 15 tests automatisés du RAG, qui utilisent un index temporaire, passent.
+
+Sur les 17 questions d’évaluation existantes, le rappel@4 passe de 0,91 à **0,82** avec les mêmes références attendues. Le meilleur score minimal du groupe dans le corpus est 0,63 et le meilleur score maximal du groupe hors corpus est 0,77. Le seuil de 0,55 laisse passer toutes les questions légitimes mesurées et les deux groupes continuent de se chevaucher.
+
+Sur ces mêmes 17 questions, l’évaluation complète via l’API donne **0,27** d’exactitude des citations, **0,45** de fidélité aux mots-clés et **0,83** d’abstention hors corpus, avec 17 appels au modèle et 4 citations rejetées. La question sur la note personnelle au TP3 a obtenu une réponse à partir de passages de l’énoncé, alors que le corpus contient seulement les critères de notation. Les deux métriques de génération restent sous les cibles du TP7.
+
+Exemple reproductible dans Swagger, avec `POST /v1/rag/ask`.
+
+```json
+{
+  "question": "Quelle commande exécute les étapes du pipeline défini dans dvc.yaml ?",
+  "tp": "TP5",
+  "k": 3
+}
+```
