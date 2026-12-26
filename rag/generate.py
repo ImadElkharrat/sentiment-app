@@ -90,6 +90,26 @@ class RagPipeline:
             latence_s=round(time.perf_counter() - debut, 2),
             passages=[Passage(score=h.score, source=h.source, section=h.section, tp=h.tp) for h in hits])
 
+    def reindexer(self, vider: bool = False) -> dict:
+        """Réingère data/corpus dans l'index déjà ouvert : l'API voit les changements sans redémarrer."""
+        from rag.config import CORPUS
+        from rag.ingest import ingerer
+
+        index = self.retriever.index
+        if vider:  # un document retiré ou raccourci : l'ingestion seule ne supprime rien
+            index.vider()
+        bilan = ingerer(CORPUS, index, self.config)
+        return {"total": index.total(), "vide": vider,
+                "documents": [{"source": s, "chunks": n, "tronques": t} for s, n, t in bilan]}
+
+    def verifier_seuil(self) -> dict:
+        """Le seuil est-il encore sous la pire question du cours ? (T7, à refaire après chaque ajout)."""
+        from rag.eval import evaluer_recherche, lire
+
+        mesures = evaluer_recherche(self.retriever, lire())
+        return {**mesures, "seuil": self.config.seuil,
+                "ok": mesures["score_top_min_in"] >= self.config.seuil}
+
     def stats(self) -> StatsResponse:
         return StatsResponse(
             chunks=self.retriever.index.total(), sources=self.retriever.index.sources(),

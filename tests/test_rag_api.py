@@ -20,6 +20,14 @@ class FauxPipeline:
         return StatsResponse(chunks=3, sources={"a.md": 3}, modele_llm="m", modele_embedding="e",
                              local=True, seuil=0.5)
 
+    def reindexer(self, vider):
+        if vider is None:
+            raise RuntimeError("chemin interne C:\\secret")
+        return {"total": 3, "vide": vider, "documents": []}
+
+    def verifier_seuil(self):
+        return {"score_top_min_in": 0.7, "seuil": 0.65, "ok": True}
+
 
 @pytest.fixture
 def faux_generate(monkeypatch):
@@ -51,6 +59,20 @@ def test_question_refusee_422(client, corps):
 def test_modele_injoignable_503_sans_detail_interne(client):
     r = client.post("/v1/rag/ask", json={"question": "panne"})
     assert r.status_code == 503 and "secret-interne" not in r.text
+
+
+def test_reindexer_et_seuil(client):
+    assert client.post("/v1/rag/ingest").json() == {"total": 3, "vide": False, "documents": []}
+    assert client.post("/v1/rag/ingest?vider=true").json()["vide"] is True
+    assert client.post("/v1/rag/seuil").json()["ok"] is True
+
+
+def test_reindexation_en_panne_500_sans_detail(client, monkeypatch):
+    from api.rag_main import app
+
+    monkeypatch.setattr(app.state.rag, "reindexer", lambda vider: FauxPipeline().reindexer(None))
+    r = client.post("/v1/rag/ingest")
+    assert r.status_code == 500 and "secret" not in r.text
 
 
 def test_rag_non_charge_503():

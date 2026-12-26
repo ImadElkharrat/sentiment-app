@@ -35,3 +35,22 @@ def ask(corps: AskRequest, request: Request) -> Any:
 @router.get("/stats", response_model=StatsResponse, summary="État de l'index et du modèle")
 def stats(request: Request) -> Any:
     return _pipeline(request).stats()
+
+
+@router.post("/ingest", summary="Réindexer data/corpus sans redémarrer l'API")
+def ingest(request: Request, vider: bool = False) -> Any:
+    """vider=true après un retrait ou une modification qui raccourcit un document.
+
+    À n'exposer qu'en localhost : réindexer, c'est donner au modèle ce qui est dans le corpus (T8).
+    """
+    pipeline = _pipeline(request)
+    try:
+        return pipeline.reindexer(vider)
+    except Exception:
+        logger.exception("Échec de la réindexation")
+        raise HTTPException(status_code=500, detail="Réindexation impossible : voir le journal de l'API") from None
+
+
+@router.post("/seuil", summary="Revérifier le seuil sur data/eval/questions.jsonl")
+def seuil(request: Request) -> Any:
+    return _pipeline(request).verifier_seuil()
